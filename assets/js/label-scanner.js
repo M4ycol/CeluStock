@@ -15,6 +15,10 @@ const POPULAR_PHONES_CATALOG = [
     { marca: 'Samsung', modelo: 'Galaxy A35 5G', ram: '8GB', almacenamiento: '256GB' },
     { marca: 'Samsung', modelo: 'Galaxy A55 5G', ram: '8GB', almacenamiento: '256GB' },
     { marca: 'Samsung', modelo: 'Galaxy S24', ram: '8GB', almacenamiento: '256GB' },
+    { marca: 'Samsung', modelo: 'Galaxy S23 Ultra', ram: '8GB', almacenamiento: '256GB' },
+    { marca: 'Samsung', modelo: 'Galaxy S23 Ultra', ram: '12GB', almacenamiento: '256GB' },
+    { marca: 'Samsung', modelo: 'Galaxy S23 Ultra', ram: '12GB', almacenamiento: '512GB' },
+    { marca: 'Samsung', modelo: 'Galaxy S23 Ultra', ram: '12GB', almacenamiento: '1TB' },
     { marca: 'Samsung', modelo: 'Galaxy S24 Ultra', ram: '12GB', almacenamiento: '256GB' },
     { marca: 'Xiaomi', modelo: 'Redmi A3', ram: '4GB', almacenamiento: '128GB' },
     { marca: 'Xiaomi', modelo: 'Redmi 13C', ram: '4GB', almacenamiento: '128GB' },
@@ -325,11 +329,11 @@ function parseBoxLabelText(rawText, barcodeImeis = []) {
     // Color
     let color = '';
     const colorPatterns = [
-        'Midnight Black', 'Awesome Navy', 'Awesome Iceblue', 'Awesome Lilac', 'Awesome Lemon',
+        'Phantom Black', 'Midnight Black', 'Black Titanium', 'White Titanium', 'Natural Titanium', 'Desert Titanium',
+        'Awesome Navy', 'Awesome Iceblue', 'Awesome Lilac', 'Awesome Lemon',
         'Awesome Graphite', 'Awesome Black', 'Awesome Gray', 'Titanium Gray', 'Titanium Violet',
-        'Natural Titanium', 'Black Titanium', 'White Titanium', 'Desert Titanium',
         'Ocean Blue', 'Forest Green', 'Mint Green', 'Ice Blue', 'Sky Blue', 'Starlight', 'Midnight',
-        'Graphite', 'Lavender', 'Negro', 'Azul', 'Blanco', 'Verde', 'Morado', 'Dorado', 'Plata',
+        'Graphite', 'Lavender', 'Cream', 'Lime', 'Red', 'Negro', 'Azul', 'Blanco', 'Verde', 'Morado', 'Dorado', 'Plata',
         'Gris', 'Titanio', 'Celeste', 'Rosa', 'Black', 'Blue', 'White', 'Green', 'Gold', 'Silver', 'Purple', 'Pink'
     ];
     for (const c of colorPatterns) {
@@ -475,6 +479,7 @@ async function processSmartphoneBoxLabel(fileOrBlob, callbacks = {}) {
 
         // 1. Intentar Visión IA si está configurada en el servidor.
         onStatus('Probando reconocimiento de la etiqueta...', 42);
+        let aiExtracted = null;
         try {
             const aiRes = await fetch('api_label_ai.php', {
                 method: 'POST',
@@ -484,19 +489,29 @@ async function processSmartphoneBoxLabel(fileOrBlob, callbacks = {}) {
             if (aiRes.ok) {
                 const aiJson = await aiRes.json();
                 if (aiJson && aiJson.ai_used && aiJson.extracted && typeof aiJson.extracted === 'object') {
-                    const ext = aiJson.extracted;
-                    if (!ext.imei1 && barcodeImeis[0]) ext.imei1 = barcodeImeis[0];
-                    if (!ext.imei2 && barcodeImeis[1] && barcodeImeis[1] !== ext.imei1) ext.imei2 = barcodeImeis[1];
-                    const hasAiFields = ['marca', 'modelo', 'ram', 'almacenamiento', 'color', 'imei1', 'imei2']
-                        .some(key => String(ext[key] || '').trim() !== '');
+                    const ext = { ...aiJson.extracted };
+                    const cleanImei = value => {
+                        const digits = String(value || '').replace(/\D/g, '');
+                        return digits.length === 15 && isValidLuhn15(digits) ? digits : '';
+                    };
+                    ext.imei1 = barcodeImeis[0] || cleanImei(ext.imei1);
+                    ext.imei2 = barcodeImeis[1] || cleanImei(ext.imei2);
+                    if (ext.imei2 === ext.imei1) ext.imei2 = '';
+                    aiExtracted = {};
+                    ['marca', 'modelo', 'ram', 'almacenamiento', 'color'].forEach(key => {
+                        const value = String(ext[key] || '').trim();
+                        if (value) aiExtracted[key] = value;
+                    });
+                    if (ext.imei1) aiExtracted.imei1 = ext.imei1;
+                    if (ext.imei2) aiExtracted.imei2 = ext.imei2;
+                    const hasAiFields = Object.keys(aiExtracted).length > 0;
                     if (hasAiFields) {
-                        onStatus('Etiqueta leída. Revisa los datos antes de guardar.', 100);
-                        return {
-                            source: 'gemini_vision',
-                            extracted: ext,
-                            match: aiJson.match || null,
-                            rawText: ''
-                        };
+                        const hasCoreFields = ['marca', 'modelo', 'ram', 'almacenamiento', 'color']
+                            .every(key => String(aiExtracted[key] || '').trim() !== '');
+                        if (hasCoreFields && aiExtracted.imei1) {
+                            onStatus('Etiqueta leída. Revisa los datos antes de guardar.', 100);
+                            return { source: 'gemini_vision', extracted: aiExtracted, match: aiJson.match || null, rawText: '' };
+                        }
                     }
                 }
             }
@@ -519,17 +534,29 @@ async function processSmartphoneBoxLabel(fileOrBlob, callbacks = {}) {
 
         let rawText = result?.data?.text || '';
         let extracted = parseBoxLabelText(rawText, barcodeImeis);
-        const hasOcrFields = fields => ['marca', 'modelo', 'ram', 'almacenamiento', 'color', 'imei1', 'imei2']
-            .some(key => String(fields[key] || '').trim() !== '');
-
-        // El blanco y negro ayuda con etiquetas oscuras; si no detecta nada,
-        // reintentar sobre el original en color, que conserva mejor los grises tenues.
-        if (!hasOcrFields(extracted)) {
+        // Si faltan datos clave, reintentar sobre el original en color, que conserva mejor
+        // los grises tenues y suele recuperar códigos de modelo, memoria e IMEI.
+        if (['marca', 'modelo', 'ram', 'almacenamiento'].some(key => !String(extracted[key] || '').trim())) {
             onStatus('Probando otra lectura para recuperar texto tenue...', 91);
             result = await Tesseract.recognize(colorCanvas, 'eng', recognizeOptions);
             rawText = result?.data?.text || '';
-            extracted = parseBoxLabelText(rawText, barcodeImeis);
+            const retryExtracted = parseBoxLabelText(rawText, barcodeImeis);
+            ['marca', 'modelo', 'ram', 'almacenamiento', 'color', 'imei1', 'imei2'].forEach(key => {
+                if (!String(extracted[key] || '').trim() && retryExtracted[key]) extracted[key] = retryExtracted[key];
+            });
         }
+
+        // Si la visión de IA solo encontró algunos datos, completar con el OCR local.
+        if (aiExtracted) {
+            ['marca', 'modelo', 'ram', 'almacenamiento', 'color'].forEach(key => {
+                if (!String(extracted[key] || '').trim() && aiExtracted[key]) extracted[key] = aiExtracted[key];
+            });
+            if (!extracted.imei1 && aiExtracted.imei1) extracted.imei1 = aiExtracted.imei1;
+            if (!extracted.imei2 && aiExtracted.imei2 && aiExtracted.imei2 !== extracted.imei1) extracted.imei2 = aiExtracted.imei2;
+        }
+        // El código de barras verificado tiene prioridad sobre OCR o IA.
+        if (barcodeImeis[0]) extracted.imei1 = barcodeImeis[0];
+        if (barcodeImeis[1] && barcodeImeis[1] !== extracted.imei1) extracted.imei2 = barcodeImeis[1];
 
         onStatus('Verificando si el equipo ya existe...', 94);
         let match = null;
@@ -547,7 +574,7 @@ async function processSmartphoneBoxLabel(fileOrBlob, callbacks = {}) {
 
         onStatus('Lectura lista. Revisa los datos detectados.', 100);
         return {
-            source: 'local_ocr',
+            source: aiExtracted ? 'ocr+gemini_vision' : 'local_ocr',
             extracted,
             match,
             rawText

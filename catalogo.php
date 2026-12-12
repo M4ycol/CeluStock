@@ -580,7 +580,13 @@ if (empty($modelos)):
             $listaImeis = $imeisPorModelo[$mid] ?? [];
             $coloresModel = $coloresPorModelo[$mid] ?? [];
             $ficha = json_decode((string)($m['ficha_json'] ?? ''), true) ?: [];
-            $imgSrc = !empty($m['imagen']) ? $m['imagen'] : 'assets/img/logo-modern.svg';
+            $storedImage = trim((string)($m['imagen'] ?? ''));
+            $imgSrc = $storedImage !== '' ? $storedImage : 'assets/img/logo-modern.svg';
+            $specEntry = findPhoneSpecsInCatalog((string)$m['marca'], (string)$m['modelo']);
+            if ($specEntry && ($storedImage === '' || $imgSrc === 'assets/img/logo-modern.svg' || str_starts_with($imgSrc, 'https://fdn2.gsmarena.com/vv/bigpic/'))) {
+                // Corregir imágenes automáticas antiguas que usaban un nombre genérico inválido.
+                $imgSrc = ensureLocalPhoneImage((string)$m['marca'], (string)$m['modelo'], $specEntry, (string)($m['color'] ?? ''));
+            }
             $margen = (float)$m['precio_venta'] - (float)$m['precio_compra'];
 
             $catalogoJsPayload[$mid] = [
@@ -990,13 +996,14 @@ if (empty($modelos)):
                                 <div class="col-12 col-md-9">
                                     <div class="d-flex align-items-center justify-content-between mb-2">
                                         <span class="small fw-bolder text-primary">
-                                            <i class="fas fa-palette me-1"></i>Colores Oficiales del Modelo y Stock Libre por Color
+                                            <i class="fas fa-palette me-1"></i>Colores del Modelo · Cantidad Inicial por Color
                                         </span>
                                         <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 rounded-pill" style="font-size:0.73rem;" onclick="addColorRowForm('', '#2563EB', 0)">
                                             + Agregar color
                                         </button>
                                     </div>
                                     <div id="modColoresContainer" class="d-flex flex-column gap-1"></div>
+                                    <div class="form-text mt-2">Ingresa cuántas unidades tienes de cada color. Puedes registrar lotes sin IMEI; deja 0 si aún no recibiste ese color.</div>
                                     <input type="hidden" name="color" id="mod_color" value="">
                                 </div>
                             </div>
@@ -1114,7 +1121,7 @@ if (empty($modelos)):
         <div class="modal-content rounded-4 border-0 shadow">
             <div class="modal-header border-0 pb-1">
                 <div>
-                    <h5 class="modal-title fw-bold">Cargar Stock por Color (Híbrido)</h5>
+                    <h5 class="modal-title fw-bold">Registrar Stock por Color</h5>
                     <small class="text-muted fw-semibold" id="stockModalSub"></small>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -1128,7 +1135,7 @@ if (empty($modelos)):
                     </li>
                     <li class="nav-item">
                         <button class="nav-link fw-bold small rounded-3" data-bs-toggle="pill" data-bs-target="#tabStockLibre" type="button">
-                            <i class="fas fa-palette me-1"></i> Cantidad por Colores
+                            <i class="fas fa-palette me-1"></i> Lote sin IMEI
                         </button>
                     </li>
                 </ul>
@@ -1189,11 +1196,12 @@ if (empty($modelos)):
                             <input type="hidden" name="accion" value="ajustar_stock_colores">
                             <input type="hidden" name="modelo_id" id="stk_libre_modelo_id">
 
+                            <div class="small text-muted p-2 rounded-3 bg-light mb-2">Para registrar varios equipos iguales rápidamente, elige “Sumar”, escribe la cantidad recibida de cada color y guarda. Este lote se controla por cantidad, sin un IMEI individual.</div>
                             <div class="mb-2">
-                                <label class="form-label small fw-bold mb-1">Modo de actualización</label>
+                                <label class="form-label small fw-bold mb-1">Cómo actualizar las cantidades</label>
                                 <select name="modo" id="stk_col_modo" class="form-select form-select-sm" onchange="renderTablaStockColores()">
-                                    <option value="sumar">Sumar unidades recibidas (+)</option>
-                                    <option value="fijar">Fijar cantidad libre exacta (=)</option>
+                                    <option value="sumar">Sumar unidades recibidas</option>
+                                    <option value="fijar">Reemplazar por la cantidad exacta</option>
                                 </select>
                             </div>
 
@@ -1212,7 +1220,7 @@ if (empty($modelos)):
                                 <input type="text" name="nota" class="form-control form-control-sm" placeholder="Nota / Proveedor (opcional)">
                             </div>
                             <button type="submit" class="btn btn-primary fw-bold w-100 py-2 rounded-3">
-                                <i class="fas fa-save me-1"></i> Guardar Stock por Colores
+                                <i class="fas fa-save me-1"></i> Guardar cantidades
                             </button>
                         </form>
                     </div>
@@ -1371,18 +1379,25 @@ function mostrarComparacion() {
 }
 
 <?php if ($jefe): ?>
+function escapeFormHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+}
+
 function addColorRowForm(nombre = '', hex = '#181A1F', stockLibre = 0, showStockInput = true) {
     const cont = document.getElementById('modColoresContainer');
     const row = document.createElement('div');
-    row.className = 'd-flex align-items-center gap-2';
+    row.className = 'd-flex align-items-center gap-2 flex-wrap flex-sm-nowrap';
+    const safeNombre = escapeFormHtml(nombre);
+    const safeHex = /^#[0-9A-Fa-f]{6}$/.test(hex) ? hex : '#181A1F';
+    const safeStock = Math.max(0, Number.parseInt(stockLibre, 10) || 0);
     row.innerHTML = `
-        <input type="color" name="col_hex[]" value="${hex}" class="form-control form-control-color p-1" style="width:34px;height:31px;">
-        <input type="text" name="col_nombre[]" value="${nombre}" class="form-control form-control-sm fw-semibold" placeholder="Nombre del color (ej. Negro)" required>
-        <div class="input-group input-group-sm" style="width:145px;${showStockInput ? '' : 'display:none;'}">
-            <span class="input-group-text">Stock</span>
-            <input type="number" min="0" name="col_stock[]" value="${stockLibre}" class="form-control text-center fw-bold">
+        <input type="color" name="col_hex[]" value="${safeHex}" class="form-control form-control-color p-1" style="width:34px;height:31px;">
+        <input type="text" name="col_nombre[]" value="${safeNombre}" class="form-control form-control-sm fw-semibold flex-grow-1" style="min-width:120px;" placeholder="Nombre del color (ej. Negro)" required>
+        <div class="input-group input-group-sm" style="width:155px;max-width:48%;${showStockInput ? '' : 'display:none;'}">
+            <span class="input-group-text" title="Unidades registradas sin IMEI">Unid.</span>
+            <input type="number" min="0" name="col_stock[]" value="${safeStock}" class="form-control text-center fw-bold" aria-label="Unidades iniciales sin IMEI">
         </div>
-        <button type="button" class="btn btn-sm btn-light border text-danger py-0 px-2" onclick="this.parentElement.remove()">✕</button>
+        <button type="button" class="btn btn-sm btn-light border text-danger py-0 px-2" title="Quitar color" aria-label="Quitar color" onclick="this.parentElement.remove()"><i class="fas fa-trash" aria-hidden="true"></i></button>
     `;
     cont.appendChild(row);
 }
@@ -1428,8 +1443,59 @@ async function cargarFichaAutomaticaPorModelo(force = false) {
             if (!marca && d.marca) document.getElementById('mod_marca').value = d.marca;
             const isEdit = Number(document.getElementById('mod_id').value) > 0;
             populateFichaFields(d.ficha, d.imagen, !isEdit);
+            return d;
         }
     } catch (e) {}
+    return null;
+}
+
+function normalizePhoneColor(value) {
+    return String(value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+
+function samePhoneModelLabel(scanned, selected) {
+    const stripBrand = value => normalizePhoneColor(value).replace(/^(samsung|xiaomi|redmi|poco|apple|honor|motorola|moto|infinix|tecno|realme|oppo|vivo|huawei)\s+/, '');
+    return stripBrand(scanned) === stripBrand(selected);
+}
+
+const PHONE_COLOR_SYNONYMS = [
+    ['phantom black', 'black', 'negro', 'midnight black', 'obsidian'],
+    ['cream', 'crema'],
+    ['green', 'verde'],
+    ['lavender', 'lavanda', 'lila', 'purple', 'morado', 'violet', 'violeta'],
+    ['graphite', 'grafito'],
+    ['lime', 'lima', 'limon'],
+    ['sky blue', 'ice blue', 'blue', 'azul', 'celeste'],
+    ['red', 'rojo'],
+    ['white', 'blanco'],
+    ['silver', 'plata', 'plateado'],
+    ['gold', 'dorado', 'amarillo'],
+    ['pink', 'rosa', 'rosado'],
+    ['gray', 'grey', 'gris', 'titanium gray', 'gris titanio']
+].map(group => group.map(normalizePhoneColor));
+
+function phoneColorGroup(value) {
+    const normalized = normalizePhoneColor(value);
+    return PHONE_COLOR_SYNONYMS.find(group => group.some(alias => normalized === alias || normalized.includes(alias))) || [];
+}
+
+function findMatchingPhoneColor(value, colors) {
+    const scanned = normalizePhoneColor(value);
+    if (!scanned || !Array.isArray(colors)) return '';
+    const direct = colors.find(color => {
+        const name = normalizePhoneColor(typeof color === 'string' ? color : color.nombre);
+        return name && (name === scanned || name.includes(scanned) || scanned.includes(name));
+    });
+    if (direct) return typeof direct === 'string' ? direct : direct.nombre;
+    const scannedGroup = phoneColorGroup(scanned);
+    if (!scannedGroup.length) return '';
+    const matched = colors.find(color => {
+        const name = normalizePhoneColor(typeof color === 'string' ? color : color.nombre);
+        const candidateGroup = phoneColorGroup(name);
+        return candidateGroup.some(alias => scannedGroup.includes(alias));
+    });
+    return matched ? (typeof matched === 'string' ? matched : matched.nombre) : '';
 }
 
 function autoFetchSpecsIfEmpty() {
@@ -1531,7 +1597,7 @@ function openEditarModelo(mid) {
     bootstrap.Modal.getOrCreateInstance(document.getElementById('modeloModal')).show();
 }
 
-function openStockModal(mid, prefillImei1 = '', prefillImei2 = '', prefillColor = '') {
+function openStockModal(mid, prefillImei1 = '', prefillImei2 = '', prefillColor = '', openQuantityTab = false) {
     const m = CATALOGO_MAP[mid];
     if (!m) return;
     activeStockModelId = mid;
@@ -1550,7 +1616,7 @@ function openStockModal(mid, prefillImei1 = '', prefillImei2 = '', prefillColor 
         const opt = document.createElement('option');
         opt.value = c.nombre;
         opt.textContent = `${c.nombre} (actual: ${c.total})`;
-        if (prefillColor && c.nombre.toLowerCase().includes(prefillColor.toLowerCase())) {
+        if (prefillColor && findMatchingPhoneColor(prefillColor, [c])) {
             opt.selected = true;
         }
         sel.appendChild(opt);
@@ -1563,6 +1629,23 @@ function openStockModal(mid, prefillImei1 = '', prefillImei2 = '', prefillColor 
     document.getElementById('boxConvertirLibre').style.display = m.stock_libre > 0 ? 'block' : 'none';
     document.getElementById('stk_col_modo').value = 'sumar';
     renderTablaStockColores();
+
+    if (openQuantityTab) {
+        bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tabStockLibre"]')).show();
+        const matchedColor = findMatchingPhoneColor(prefillColor, m.colores || []);
+        const colorEntry = (m.colores || []).find(c => c.nombre === matchedColor && c.id);
+        if (colorEntry) {
+            const countInput = document.querySelector(`[name="color_cant[${Number(colorEntry.id)}]"]`);
+            if (countInput) countInput.value = '1';
+        } else if (prefillColor) {
+            const newColor = document.querySelector('#tabStockLibre input[name="nuevo_color_nombre"]');
+            const newCount = document.querySelector('#tabStockLibre input[name="nuevo_color_cant"]');
+            if (newColor) newColor.value = prefillColor;
+            if (newCount) newCount.value = '1';
+        }
+    } else {
+        bootstrap.Tab.getOrCreateInstance(document.querySelector('[data-bs-target="#tabStockImei"]')).show();
+    }
 
     bootstrap.Modal.getOrCreateInstance(document.getElementById('stockModal')).show();
 }
@@ -1665,13 +1748,23 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
         try {
             const res = await processSmartphoneBoxLabel(fileOrBlob, { onStatus: (msg) => { st.textContent = msg; } });
             const ext = res.extracted || {};
+            const model = CATALOGO_MAP[activeStockModelId];
+            const modelLabel = [ext.marca, ext.modelo].filter(Boolean).join(' ');
+            if (modelLabel && model && !samePhoneModelLabel(modelLabel, model.marca + ' ' + model.modelo)) {
+                st.textContent = `La etiqueta parece ser ${modelLabel}, pero elegiste ${model.marca} ${model.modelo}. Verifica el modelo antes de guardar.`;
+            }
             if (ext.imei1) document.getElementById('stk_imei1').value = ext.imei1;
             if (ext.imei2) document.getElementById('stk_imei2').value = ext.imei2;
             if (ext.color) {
                 const sel = document.getElementById('stk_color_select');
-                const opt = [...sel.options].find(o => o.value.toLowerCase().includes(ext.color.toLowerCase()));
-                if (opt) opt.selected = true;
-                else document.getElementById('stk_nuevo_color_imei').value = ext.color;
+                const colorMatch = findMatchingPhoneColor(ext.color, model?.colores || []);
+                const opt = colorMatch ? [...sel.options].find(o => o.value === colorMatch) : null;
+                if (opt) {
+                    opt.selected = true;
+                    document.getElementById('stk_nuevo_color_imei').value = '';
+                } else {
+                    document.getElementById('stk_nuevo_color_imei').value = ext.color;
+                }
             }
             const details = [
                 ext.imei1 && ('IMEI 1 ' + ext.imei1),
@@ -1679,8 +1772,11 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
                 ext.color,
                 [ext.marca, ext.modelo].filter(Boolean).join(' ')
             ].filter(Boolean);
+            const warning = modelLabel && model && !samePhoneModelLabel(modelLabel, model.marca + ' ' + model.modelo)
+                ? `Modelo de la etiqueta: ${modelLabel}. El seleccionado es ${model.marca} ${model.modelo}. `
+                : '';
             st.textContent = details.length
-                ? 'Detectado: ' + details.join(' · ') + '. Revisa el color y los IMEIs antes de guardar.'
+                ? warning + 'Detectado: ' + details.join(' · ') + '. Revisa el color y los IMEIs antes de guardar.'
                 : 'No se reconocieron datos. Toma otra foto de cerca, enfocada y sin reflejo; también puedes escribir los IMEIs.';
         } catch (err) {
             st.textContent = 'Error: ' + err.message;
@@ -1711,17 +1807,41 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
         if (ext.almacenamiento) document.getElementById('mod_alm').value = ext.almacenamiento;
         if (ext.imei1) document.getElementById('mod_imei1_ini').value = ext.imei1;
         if (ext.imei2) document.getElementById('mod_imei2_ini').value = ext.imei2;
-        if (ext.color) document.getElementById('mod_imei_color_ini').value = ext.color;
+        let fichaDetectada = null;
 
         // Completar ficha solo cuando el lector encontró un modelo; no dar éxito si leyó texto vacío.
         if (ext.marca || ext.modelo) {
-            await cargarFichaAutomaticaPorModelo(true);
+            fichaDetectada = await cargarFichaAutomaticaPorModelo(true);
+        }
+
+        if (ext.color) {
+            const colorInputs = [...document.querySelectorAll('#modColoresContainer input[name="col_nombre[]"]')];
+            const coloresModelo = colorInputs.map(input => input.value.trim()).filter(Boolean);
+            let colorCanonico = findMatchingPhoneColor(ext.color, coloresModelo);
+            if (!colorCanonico && Number(document.getElementById('mod_id').value) === 0) {
+                addColorRowForm(ext.color, '#475569', 0, true);
+                colorCanonico = ext.color;
+            }
+            document.getElementById('mod_imei_color_ini').value = colorCanonico || ext.color;
+            if (colorCanonico) {
+                document.getElementById('mod_color').value = colorCanonico;
+                if (!ext.imei1) {
+                    const colorInput = [...document.querySelectorAll('#modColoresContainer input[name="col_nombre[]"]')]
+                        .find(input => input.value.trim() === colorCanonico);
+                    const stockInput = colorInput?.parentElement.querySelector('input[name="col_stock[]"]');
+                    if (stockInput && Number(stockInput.value) === 0) stockInput.value = '1';
+                }
+            }
         }
 
         const resumen = [ext.marca, ext.modelo, ext.ram, ext.almacenamiento, ext.color].filter(Boolean).join(' · ');
         const imeisDetectados = [ext.imei1, ext.imei2].filter(Boolean).length;
+        const coloresFicha = fichaDetectada?.ficha?.colores_oficiales || [];
+        const opcionesColor = coloresFicha.length
+            ? `Colores disponibles para el modelo: ${coloresFicha.slice(0, 5).map(c => c.nombre).join(', ')}${coloresFicha.length > 5 ? ` y ${coloresFicha.length - 5} más` : ''}. `
+            : '';
         txt.textContent = resumen || imeisDetectados
-            ? `Detectado: ${[resumen, imeisDetectados ? imeisDetectados + ' IMEI(s)' : ''].filter(Boolean).join(' · ')}. Revisa y corrige los campos antes de guardar.`
+            ? `Detectado: ${[resumen, imeisDetectados ? imeisDetectados + ' IMEI(s)' : ''].filter(Boolean).join(' · ')}. ${opcionesColor}Revisa y corrige los campos antes de guardar.`
             : 'No se reconocieron datos. Retoma la etiqueta de cerca, enfocada y sin reflejo; puedes completar los campos manualmente.';
 
         if (res.match && res.match.imei_duplicate) {
@@ -1736,13 +1856,13 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
                     <div><strong><i class="fas fa-lightbulb me-1" aria-hidden="true"></i>Este modelo ya existe en tu catálogo:</strong> ${em.marca} ${em.modelo} (${em.ram}/${em.almacenamiento}).</div>
                     <button type="button" class="btn btn-sm btn-dark fw-bold rounded-3" id="btnJumpExistingStock">
-                        <i class="fas fa-plus me-1"></i> Cargar este IMEI a su Stock
+                        <i class="fas fa-plus me-1"></i> ${ext.imei1 ? 'Registrar esta unidad' : 'Agregar cantidad por color'}
                     </button>
                 </div>`;
             alertBox.classList.remove('d-none');
             document.getElementById('btnJumpExistingStock').onclick = () => {
                 bootstrap.Modal.getOrCreateInstance(document.getElementById('modeloModal')).hide();
-                setTimeout(() => openStockModal(Number(em.id), ext.imei1 || '', ext.imei2 || '', ext.color || ''), 250);
+                setTimeout(() => openStockModal(Number(em.id), ext.imei1 || '', ext.imei2 || '', ext.color || '', !ext.imei1), 250);
             };
         }
     } catch (err) {

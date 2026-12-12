@@ -7,12 +7,12 @@
 function guessColorHex(string $colorName): string {
     $c = mb_strtolower(trim($colorName), 'UTF-8');
     $map = [
-        'midnight black' => '#181A1F', 'black titanium' => '#1E2022', 'awesome graphite' => '#2B2E33',
+        'midnight black' => '#181A1F', 'phantom black' => '#25272A', 'black titanium' => '#1E2022', 'awesome graphite' => '#2B2E33',
         'graphite' => '#383B40', 'negro' => '#181A1F', 'black' => '#181A1F', 'obsidian' => '#1A1C20',
         'awesome navy' => '#1B2A4A', 'navy' => '#1B2A4A', 'ocean blue' => '#0E7490',
         'awesome iceblue' => '#C7E2F5', 'ice blue' => '#B8E1F7', 'sky blue' => '#7DD3FC',
         'azul' => '#2563EB', 'blue' => '#2563EB', 'celeste' => '#38BDF8', 'cyan' => '#06B6D4',
-        'starlight' => '#F5F2EB', 'white titanium' => '#F1F0EC', 'pearl white' => '#F8FAFC',
+        'starlight' => '#F5F2EB', 'cream' => '#E9DDC7', 'white titanium' => '#F1F0EC', 'pearl white' => '#F8FAFC',
         'blanco' => '#F4F6F8', 'white' => '#F4F6F8',
         'mint green' => '#9FE2BF', 'forest green' => '#166534', 'emerald green' => '#10B981',
         'lime' => '#A3E635', 'awesome lime' => '#BEF264', 'verde' => '#16A34A', 'green' => '#16A34A',
@@ -23,7 +23,7 @@ function guessColorHex(string $colorName): string {
         'sunrise gold' => '#F59E0B', 'champagne' => '#FDE68A', 'ocean sunset' => '#FBBF24',
         'awesome lemon' => '#FEF08A', 'amarillo' => '#EAB308', 'dorado' => '#D97706', 'gold' => '#D97706',
         'pink' => '#F472B6', 'rosa' => '#F472B6', 'rosado' => '#F9A8D4',
-        'red' => '#DC2626', 'rojo' => '#DC2626', 'orange' => '#F97316', 'naranja' => '#F97316',
+        'red' => '#A74342', 'rojo' => '#DC2626', 'orange' => '#F97316', 'naranja' => '#F97316',
     ];
     foreach ($map as $key => $hex) {
         if (str_contains($c, $key)) {
@@ -147,8 +147,34 @@ function getBuiltInPhoneSpecsCatalog(): array {
             ],
         ],
         [
+            'marca' => 'Samsung', 'modelo' => 'Galaxy S23 Ultra',
+            'aliases' => ['s23 ultra', 'sm-s918', 's918'],
+            'imagen_url' => 'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s23-ultra-5g.jpg',
+            'wiki_query' => 'Samsung Galaxy S23 Ultra',
+            'style' => 'samsung_triple',
+            'pantalla' => '6.8" Dynamic AMOLED 2X · QHD+ · 120Hz',
+            'procesador' => 'Snapdragon 8 Gen 2 for Galaxy (4 nm)',
+            'camara_principal' => 'Cuádruple: 200 MP OIS + 10 MP teleobjetivo 10x + 10 MP teleobjetivo 3x + 12 MP ultra gran angular',
+            'camara_frontal' => '12 MP · Video 4K',
+            'bateria' => '5000 mAh',
+            'carga' => 'Carga rápida de 45W · carga inalámbrica',
+            'red' => '5G + eSIM / Dual SIM (según región)',
+            'extras' => 'S Pen integrado, resistencia IP68, marco Armor Aluminum, NFC',
+            'resumen_venta' => 'Gama premium con S Pen integrado, pantalla QHD+ de 120Hz, cámara principal de 200 MP con zoom óptico y batería de 5000 mAh.',
+            'colores_oficiales' => [
+                ['nombre' => 'Phantom Black', 'hex' => '#25272A'],
+                ['nombre' => 'Cream', 'hex' => '#E9DDC7'],
+                ['nombre' => 'Green', 'hex' => '#52685D'],
+                ['nombre' => 'Lavender', 'hex' => '#B8A9C8'],
+                ['nombre' => 'Graphite', 'hex' => '#55575A'],
+                ['nombre' => 'Lime', 'hex' => '#D4E65A'],
+                ['nombre' => 'Sky Blue', 'hex' => '#9DC7DF'],
+                ['nombre' => 'Red', 'hex' => '#A74342'],
+            ],
+        ],
+        [
             'marca' => 'Samsung', 'modelo' => 'Galaxy S24 Ultra',
-            'aliases' => ['s24 ultra', 'sm-s928', 'galaxy s24'],
+            'aliases' => ['s24 ultra', 'sm-s928'],
             'imagen_url' => 'https://fdn2.gsmarena.com/vv/bigpic/samsung-galaxy-s24-ultra-5g-sm-s928-stylus.jpg',
             'wiki_query' => 'Samsung Galaxy S24',
             'style' => 'samsung_triple',
@@ -425,7 +451,7 @@ function findPhoneSpecsInCatalog(string $marca, string $modelo): ?array {
     // 2. Coincidencia parcial (ej. "Galaxy A55 5G" contiene "galaxy a55")
     foreach ($catalog as $item) {
         $im = mb_strtolower($item['modelo'], 'UTF-8');
-        if (str_contains($qMod, $im) || str_contains($im, $qMod)) {
+        if (str_contains($qMod, $im)) {
             return $item;
         }
         foreach ($item['aliases'] as $al) {
