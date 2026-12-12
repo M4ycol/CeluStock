@@ -29,7 +29,7 @@ $accesorios = $stAcc->fetchAll();
 
 // Preparar enlace directo de WhatsApp con detalle del equipo, IMEIs y garantía
 $tienda = $cfg['nombre_tienda'] ?: 'CeluStock';
-$msgWa = "📱 *COMPROBANTE Y GARANTÍA - {$tienda}*\n"
+$msgWa = "*COMPROBANTE Y GARANTÍA - {$tienda}*\n"
     . "N° Operación: *{$venta['codigo']}*\n"
     . "Fecha: " . date('d/m/Y H:i', strtotime($venta['created_at'])) . "\n"
     . "Cliente: " . ($venta['cliente_nombre'] ?: 'Mostrador') . "\n\n"
@@ -47,9 +47,9 @@ if (!empty($accesorios)) {
     }
 }
 
-$msgWa .= "\n💰 *TOTAL PAGADO:* " . money($venta['total']) . " (" . strtoupper($venta['metodo_pago']) . ")\n";
+$msgWa .= "\n*TOTAL PAGADO:* " . money($venta['total']) . " (" . strtoupper($venta['metodo_pago']) . ")\n";
 if ($venta['garantia_hasta']) {
-    $msgWa .= "🛡️ *Garantía vigente hasta:* " . date('d/m/Y', strtotime($venta['garantia_hasta'])) . " ({$venta['garantia_dias']} días)\n";
+    $msgWa .= "*Garantía vigente hasta:* " . date('d/m/Y', strtotime($venta['garantia_hasta'])) . " ({$venta['garantia_dias']} días)\n";
 }
 $msgWa .= "\nGracias por su compra en *{$tienda}*.";
 
@@ -81,7 +81,7 @@ renderHeader('Comprobante ' . $venta['codigo'], 'ventas');
 }
 .imei-box {
     background: #F8FAFC;
-    border: 1.5px dashed #4F46E5;
+    border: 1.5px dashed var(--primary);
     border-radius: 12px;
     padding: 12px 16px;
 }

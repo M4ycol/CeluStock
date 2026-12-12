@@ -90,7 +90,7 @@ renderHeader('Verificador de Garantía por IMEI', 'garantia');
         <div class="cs-card mb-3 border-info" style="background:#F0F9FF;">
             <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div>
-                    <span class="badge bg-info text-dark fw-bold mb-2">📦 EQUIPO EN INVENTARIO (NO VENDIDO AÚN)</span>
+                    <span class="badge bg-info text-dark fw-bold mb-2"><i class="fas fa-box me-1" aria-hidden="true"></i>Equipo en inventario (no vendido aún)</span>
                     <h5 class="fw-bolder mb-1"><?= e($stockEncontrado['marca'] . ' ' . $stockEncontrado['modelo'] . ' (' . $stockEncontrado['ram'] . '/' . $stockEncontrado['almacenamiento'] . ')') ?></h5>
                     <div class="mono small">IMEI 1: <strong><?= e($stockEncontrado['imei1']) ?></strong> <?= $stockEncontrado['imei2'] ? '· IMEI 2: <strong>' . e($stockEncontrado['imei2']) . '</strong>' : '' ?></div>
                 </div>
@@ -116,18 +116,18 @@ renderHeader('Verificador de Garantía por IMEI', 'garantia');
         $diasRestantes = $tieneGar ? (int)floor(($expTs - $hoyTs) / 86400) : -1;
         $vigente = !$anulada && $tieneGar && $diasRestantes >= 0;
     ?>
-        <div class="cs-card mb-3" style="border-left: 6px solid <?= $anulada ? '#EF4444' : ($vigente ? '#10B981' : '#F59E0B') ?>;">
+        <div class="cs-card mb-3" style="border-left: 6px solid <?= $anulada ? '#AD6C6D' : ($vigente ? '#718C7D' : '#A98559') ?>;">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <div>
                     <?php if ($anulada): ?>
-                        <span class="badge bg-danger fs-6 px-3 py-2 rounded-pill">🚫 VENTA ANULADA</span>
+                        <span class="badge bg-danger fs-6 px-3 py-2 rounded-pill"><i class="fas fa-ban me-1" aria-hidden="true"></i>Venta anulada</span>
                     <?php elseif ($vigente): ?>
                         <span class="badge bg-success fs-6 px-3 py-2 rounded-pill">
-                            ✅ GARANTÍA VIGENTE (<?= $diasRestantes === 0 ? 'Vence hoy' : 'Quedan ' . $diasRestantes . ' días' ?>)
+                            <i class="fas fa-circle-check me-1" aria-hidden="true"></i>Garantía vigente (<?= $diasRestantes === 0 ? 'Vence hoy' : 'Quedan ' . $diasRestantes . ' días' ?>)
                         </span>
                     <?php elseif ($tieneGar): ?>
                         <span class="badge bg-warning text-dark fs-6 px-3 py-2 rounded-pill">
-                            ⏰ GARANTÍA VENCIDA (hace <?= abs($diasRestantes) ?> días)
+                            <i class="fas fa-clock me-1" aria-hidden="true"></i>Garantía vencida (hace <?= abs($diasRestantes) ?> días)
                         </span>
                     <?php else: ?>
                         <span class="badge bg-secondary fs-6 px-3 py-2 rounded-pill">SIN GARANTÍA REGISTRADA</span>

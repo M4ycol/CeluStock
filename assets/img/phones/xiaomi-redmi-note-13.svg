@@ -1,15 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" fill="none">
       <defs>
         <linearGradient id="scrG" x1="154" y1="36" x2="262" y2="232" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stop-color="#0EA5E9"/>
-          <stop offset="50%" stop-color="#2563EB"/>
-          <stop offset="100%" stop-color="#10B981"/>
+          <stop offset="0%" stop-color="#9BAEB0"/>
+          <stop offset="50%" stop-color="#718A90"/>
+          <stop offset="100%" stop-color="#91AA98"/>
         </linearGradient>
         <filter id="sh" x="-10%" y="-10%" width="130%" height="130%">
           <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.18"/>
         </filter>
       </defs>
-      <rect width="320" height="260" rx="22" fill="#F8FAFC"/>
       <!-- Vista Trasera (Color oficial) -->
       <g filter="url(#sh)">
         <rect x="58" y="38" width="108" height="194" rx="18" fill="#181A1F" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>

@@ -13,7 +13,7 @@ function renderHeader(string $pageTitle, string $activeNav = 'inicio'): void {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#253238">
     <title><?= e($pageTitle) ?> — <?= e($cfg['nombre_tienda'] ?: 'CeluStock') ?></title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-modern.svg">
@@ -23,13 +23,21 @@ function renderHeader(string $pageTitle, string $activeNav = 'inicio'): void {
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('celustock-theme');
+            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+        } catch (error) {
+            document.documentElement.dataset.theme = 'light';
+        }
+    </script>
     <link href="assets/css/app.css?v=<?= (int)(@filemtime(__DIR__ . '/../assets/css/app.css') ?: 1) ?>" rel="stylesheet">
 </head>
 <body>
 
 <div class="cs-mobile-top no-print">
     <div class="d-flex align-items-center gap-2">
-        <button type="button" class="btn btn-sm text-white" style="background:rgba(255,255,255,0.12);" onclick="toggleMobileSidebar(true)">
+        <button type="button" class="cs-mobile-menu" aria-label="Abrir menú" onclick="toggleMobileSidebar(true)">
             <i class="fas fa-bars"></i>
         </button>
         <a href="index.php" class="d-flex align-items-center gap-2 text-white text-decoration-none">
@@ -37,9 +45,14 @@ function renderHeader(string $pageTitle, string $activeNav = 'inicio'): void {
             <strong style="font-size:1.08rem;"><?= e($cfg['nombre_tienda'] ?: 'CeluStock') ?></strong>
         </a>
     </div>
-    <span class="cs-role-pill <?= $jefe ? 'cs-role-jefe' : 'cs-role-vendedor' ?>">
-        <?= $jefe ? '👑 Jefe' : '🛒 Vendedor' ?>
-    </span>
+    <div class="cs-mobile-actions">
+        <button type="button" class="cs-theme-toggle cs-theme-toggle-icon" data-theme-toggle aria-label="Cambiar a modo oscuro" title="Cambiar tema" onclick="toggleAppTheme()">
+            <i class="fas fa-moon" aria-hidden="true"></i>
+        </button>
+        <span class="cs-role-pill <?= $jefe ? 'cs-role-jefe' : 'cs-role-vendedor' ?>">
+            <?= $jefe ? 'Jefe' : 'Vendedor' ?>
+        </span>
+    </div>
 </div>
 
 <div class="cs-backdrop no-print" id="csBackdrop" onclick="toggleMobileSidebar(false)"></div>
@@ -95,6 +108,10 @@ function renderHeader(string $pageTitle, string $activeNav = 'inicio'): void {
     </nav>
 
     <div class="cs-sidebar-footer">
+        <button type="button" class="cs-theme-toggle w-100 mb-3" data-theme-toggle aria-label="Cambiar a modo oscuro" title="Cambiar tema" onclick="toggleAppTheme()">
+            <i class="fas fa-moon" aria-hidden="true"></i>
+            <span data-theme-label>Modo oscuro</span>
+        </button>
         <div class="cs-user-box">
             <div class="text-truncate">
                 <div class="cs-user-name text-truncate"><?= e($user['nombre']) ?></div>

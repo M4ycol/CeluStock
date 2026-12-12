@@ -86,7 +86,7 @@ renderHeader('Panel Principal', 'inicio');
 
 <div class="cs-page-header">
     <div>
-        <h1 class="cs-page-title">Hola, <?= e($user['nombre']) ?> 👋</h1>
+        <h1 class="cs-page-title">Hola, <?= e($user['nombre']) ?></h1>
         <p class="cs-page-sub">
             <?= $jefe ? 'Resumen general de ventas, ganancias y control de inventario con IMEI.' : 'Consulta precios actualizados, stock disponible y registra tus ventas.' ?>
         </p>

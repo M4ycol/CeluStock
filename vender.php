@@ -295,11 +295,11 @@ renderHeader('Registrar Venta', 'vender');
 <?php else: ?>
 
 <!-- Atajo rápido: Escanear IMEI de la caja para autoseleccionar -->
-<div class="cs-card mb-4" style="background:linear-gradient(135deg,#172554 0%,#312E81 58%,#115E59 100%);color:#FFF;">
+<div class="cs-card mb-4 scan-sale-panel">
     <div class="row g-2 align-items-center">
         <div class="col-12 col-md-5">
             <div class="fw-bold"><i class="fas fa-barcode text-info me-2"></i>Lectura rápida de caja por IMEI</div>
-            <small style="color:rgba(255,255,255,0.72);">Si el IMEI ya fue inventariado, seleccionará el modelo automáticamente.</small>
+            <small class="scan-sale-hint">Si el IMEI ya fue inventariado, seleccionará el modelo automáticamente.</small>
         </div>
         <div class="col-12 col-md-7">
             <div class="input-group">
@@ -311,7 +311,7 @@ renderHeader('Registrar Venta', 'vender');
                     Buscar
                 </button>
             </div>
-            <div id="quickScanFeedback" class="small mt-1" style="color:#7DD3FC;"></div>
+            <div id="quickScanFeedback" class="small mt-1 scan-sale-feedback"></div>
         </div>
     </div>
 </div>
@@ -504,7 +504,7 @@ renderHeader('Registrar Venta', 'vender');
                     <input type="text" name="notas" class="form-control" placeholder="Color entregado, obsequio, observación...">
                 </div>
 
-                <div class="p-3 rounded-4 mb-3" style="background:#111827;color:#FFF;">
+                <div class="p-3 rounded-4 mb-3 sale-total-panel">
                     <div class="d-flex justify-content-between small opacity-75 mb-1">
                         <span>Celular:</span>
                         <span id="resCelular"><?= e($moneda) ?> 0.00</span>
@@ -515,7 +515,7 @@ renderHeader('Registrar Venta', 'vender');
                     </div>
                     <div class="d-flex justify-content-between align-items-baseline pt-2 border-top border-secondary">
                         <span class="fw-bold">TOTAL A COBRAR:</span>
-                        <span class="fs-4 fw-bolder" style="color:#5EEAD4;" id="resTotal"><?= e($moneda) ?> 0.00</span>
+                        <span class="fs-4 fw-bolder sale-total-amount" id="resTotal"><?= e($moneda) ?> 0.00</span>
                     </div>
                 </div>
 
@@ -539,7 +539,7 @@ renderHeader('Registrar Venta', 'vender');
                 <div class="text-center mb-2">
                     <img id="posFcImg" src="" style="height:110px;object-fit:contain;">
                 </div>
-                <p class="small p-2 rounded-3 mb-2" style="background:#ECFDF5;color:#065F46;" id="posFcResumen"></p>
+                <p class="small p-2 rounded-3 mb-2 sale-summary-panel" id="posFcResumen"></p>
                 <div class="mb-2" id="posFcColores"></div>
                 <table class="table table-sm table-bordered small mb-0">
                     <tbody id="posFcTbody"></tbody>
@@ -745,6 +745,16 @@ function activarModoLibre() {
     document.getElementById('imei1_manual').focus();
 }
 
+function setInlineFeedback(element, className, iconName, message) {
+    if (!element) return;
+    element.className = className;
+    element.replaceChildren();
+    const icon = document.createElement('i');
+    icon.className = 'fas ' + iconName + ' me-1';
+    icon.setAttribute('aria-hidden', 'true');
+    element.append(icon, document.createTextNode(String(message || '')));
+}
+
 async function verificarImeiEnVivo(val, statusId) {
     const clean = String(val || '').replace(/\D+/g, '');
     const st = document.getElementById(statusId);
@@ -759,14 +769,11 @@ async function verificarImeiEnVivo(val, statusId) {
         const res = await fetch('api.php?action=check_imei&imei=' + encodeURIComponent(clean));
         const d = await res.json();
         if (d.exists && d.status === 'vendido') {
-            st.className = 'small mt-1 text-danger fw-bold';
-            st.textContent = '⚠️ ' + d.message;
+            setInlineFeedback(st, 'small mt-1 text-danger fw-bold', 'fa-circle-exclamation', d.message);
         } else if (d.exists && d.status === 'disponible') {
-            st.className = 'small mt-1 text-primary fw-bold';
-            st.textContent = 'ℹ️ ' + d.message;
+            setInlineFeedback(st, 'small mt-1 text-primary fw-bold', 'fa-circle-info', d.message);
         } else {
-            st.className = 'small mt-1 text-success fw-semibold';
-            st.textContent = '✓ IMEI de 15 dígitos disponible' + (d.luhn ? ' (Luhn válido)' : '');
+            setInlineFeedback(st, 'small mt-1 text-success fw-semibold', 'fa-circle-check', 'IMEI de 15 dígitos disponible' + (d.luhn ? ' (Luhn válido)' : ''));
         }
     } catch (e) {}
 }
@@ -781,14 +788,14 @@ async function buscarQuickImei() {
     const res = await fetch('api.php?action=check_imei&imei=' + encodeURIComponent(val));
     const d = await res.json();
     if (d.exists && d.status === 'vendido') {
-        fb.innerHTML = '<span class="text-warning fw-bold">⚠️ ' + d.message + '</span>';
+        setInlineFeedback(fb, 'small mt-1 text-warning fw-bold', 'fa-circle-exclamation', d.message);
         return;
     }
     if (d.exists && d.status === 'disponible') {
         const sel = document.getElementById('selModelo');
         sel.value = String(d.modelo_id);
         await onChangeModelo(d.imei_id);
-        fb.innerHTML = '<span style="color:#34D399;" class="fw-bold">✓ Equipo autoseleccionado: ' + d.equipo + '</span>';
+        setInlineFeedback(fb, 'small mt-1 text-success fw-bold', 'fa-circle-check', 'Equipo autoseleccionado: ' + d.equipo);
         return;
     }
     // Si no está pre-registrado pero ya hay un modelo elegido con stock libre, copiarlo a IMEI 1
@@ -797,7 +804,7 @@ async function buscarQuickImei() {
         activarModoLibre();
         document.getElementById('imei1_manual').value = val;
         verificarImeiEnVivo(val, 'imei1Status');
-        fb.innerHTML = '<span style="color:#34D399;">✓ IMEI libre copiado al formulario del modelo actual.</span>';
+        setInlineFeedback(fb, 'small mt-1 text-success', 'fa-circle-check', 'IMEI libre copiado al formulario del modelo actual.');
     } else {
         fb.textContent = 'IMEI libre (no pre-registrado). Selecciona primero el modelo abajo y se usará en stock libre.';
         document.getElementById('imei1_manual').value = val;
@@ -820,7 +827,7 @@ function recalcularTotal() {
         const minP = Number(MODELOS_DATA[id].precio_minimo) || 0;
         if (!ES_JEFE && pCel > 0 && pCel < minP) {
             warn.className = 'small mt-1 text-danger fw-bold';
-            warn.textContent = '⚠️ Por debajo del mínimo autorizado (' + fmtMoney(minP) + ').';
+            warn.textContent = 'Por debajo del mínimo autorizado (' + fmtMoney(minP) + ').';
         } else {
             warn.className = 'small mt-1 text-muted';
             warn.textContent = 'Mínimo permitido: ' + fmtMoney(minP) + ' · Garantía: ' + MODELOS_DATA[id].garantia_dias + ' días.';

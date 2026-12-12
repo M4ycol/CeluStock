@@ -262,8 +262,8 @@ renderHeader('Equipo de Trabajo y Tienda', 'usuarios');
                     <div class="col-6">
                         <label class="form-label small fw-bold">Rol *</label>
                         <select name="rol" id="usr_rol" class="form-select">
-                            <option value="vendedor">🛒 Vendedor / Trabajador</option>
-                            <option value="jefe">👑 Jefe / Administrador</option>
+                            <option value="vendedor">Vendedor / Trabajador</option>
+                            <option value="jefe">Jefe / Administrador</option>
                         </select>
                     </div>
                 </div>

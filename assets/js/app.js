@@ -4,6 +4,40 @@
 let csQrScanner = null;
 let csActiveInputId = null;
 
+function applyAppTheme(theme) {
+    const nextTheme = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = nextTheme;
+    document.documentElement.style.colorScheme = nextTheme;
+
+    try {
+        localStorage.setItem('celustock-theme', nextTheme);
+    } catch (error) {}
+
+    document.querySelectorAll('[data-theme-toggle]').forEach(button => {
+        const icon = button.querySelector('i');
+        const label = button.querySelector('[data-theme-label]');
+        const isDark = nextTheme === 'dark';
+        if (icon) {
+            icon.classList.toggle('fa-moon', !isDark);
+            icon.classList.toggle('fa-sun', isDark);
+        }
+        button.setAttribute('aria-label', isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+        button.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        button.title = isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+        if (label) label.textContent = isDark ? 'Modo claro' : 'Modo oscuro';
+    });
+
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = isDark ? '#151B1E' : '#253238';
+}
+
+function toggleAppTheme() {
+    const current = document.documentElement.dataset.theme;
+    applyAppTheme(current === 'dark' ? 'light' : 'dark');
+}
+
+window.toggleAppTheme = toggleAppTheme;
+
 function toggleMobileSidebar(open) {
     const sb = document.getElementById('csSidebar');
     const bd = document.getElementById('csBackdrop');
@@ -68,6 +102,7 @@ async function openImeiScanner(targetInputId) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    applyAppTheme(document.documentElement.dataset.theme);
     const modalEl = document.getElementById('imeiScannerModal');
     if (modalEl) {
         modalEl.addEventListener('hidden.bs.modal', async () => {

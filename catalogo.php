@@ -440,9 +440,9 @@ renderHeader('Precios, Fichas y Stock por Color', 'catalogo');
     background: #FFFFFF;
 }
 .color-stock-pill.in-stock {
-    border-color: #86EFAC;
-    background: #F0FDF4;
-    color: #065F46;
+    border-color: #C4D4CA;
+    background: #E8EFEB;
+    color: #4F6A5C;
 }
 .color-stock-pill.out-stock {
     border-color: #E2E8F0;
@@ -907,7 +907,7 @@ if (empty($modelos)):
                         <div class="d-flex align-items-center gap-2">
                             <img id="labelThumbPreview" src="" alt="Etiqueta" class="d-none" style="width:50px;height:50px;object-fit:cover;border-radius:8px;">
                             <div class="flex-grow-1">
-                                <div id="labelStatusText" class="small fw-semibold mb-1" style="color:#7DD3FC;">Analizando...</div>
+                                <div id="labelStatusText" class="small fw-semibold mb-1" style="color:#CAD8D4;">Analizando...</div>
                                 <div class="progress" style="height:6px;background:rgba(255,255,255,0.15);">
                                     <div id="labelProgressBar" class="progress-bar bg-info" style="width:0%"></div>
                                 </div>
@@ -917,9 +917,8 @@ if (empty($modelos)):
 
                     <div id="existingModelAlert" class="alert alert-warning py-2 px-3 mt-2 mb-0 small border-0 rounded-3 d-none text-dark"></div>
 
-                    <style>#inpQuickCatalog::placeholder { color: rgba(255,255,255,0.68); }</style>
                     <div class="mt-2 pt-2" style="border-top:1px solid rgba(255,255,255,0.12);">
-                        <input type="text" id="inpQuickCatalog" class="form-control form-control-sm" style="background:rgba(255,255,255,0.1);border-color:rgba(255,255,255,0.2);color:#FFF;" placeholder="⚡ O busca rápido un modelo comercial (ej. A55, Note 13, iPhone 15, Honor Magic6)..." oninput="filtrarModelosPopulares(this.value)">
+                        <input type="text" id="inpQuickCatalog" class="form-control form-control-sm" placeholder="Buscar modelo comercial (A55, Note 13, iPhone 15, Honor Magic6)..." oninput="filtrarModelosPopulares(this.value)">
                         <div id="quickCatalogResults" class="d-flex flex-wrap gap-1 mt-1"></div>
                     </div>
                 </div>
@@ -1277,18 +1276,18 @@ function openFichaModal(mid) {
     });
 
     const rows = [
-        ['🖥️ Pantalla', f.pantalla],
-        ['⚡ Procesador', f.procesador],
-        ['📸 Cámara Principal', f.camara_principal],
-        ['🤳 Cámara Frontal', f.camara_frontal],
-        ['🔋 Batería', f.bateria],
-        ['🔌 Carga', f.carga],
-        ['📶 Red y Conectividad', f.red],
-        ['✨ Extras Destacados', f.extras]
+        ['fa-display', 'Pantalla', f.pantalla],
+        ['fa-microchip', 'Procesador', f.procesador],
+        ['fa-camera', 'Cámara principal', f.camara_principal],
+        ['fa-camera-retro', 'Cámara frontal', f.camara_frontal],
+        ['fa-battery-half', 'Batería', f.bateria],
+        ['fa-plug', 'Carga', f.carga],
+        ['fa-signal', 'Red y conectividad', f.red],
+        ['fa-star', 'Extras destacados', f.extras]
     ];
     const tb = document.getElementById('fc_specs_tbody');
-    tb.innerHTML = rows.map(([lbl, val]) =>
-        `<tr><th class="bg-light" style="width:34%;">${lbl}</th><td>${val || 'Estándar del fabricante'}</td></tr>`
+    tb.innerHTML = rows.map(([icon, lbl, val]) =>
+        `<tr><th class="bg-light spec-label" style="width:34%;"><i class="fas ${icon} me-2 text-primary" aria-hidden="true"></i>${lbl}</th><td>${val || 'Estándar del fabricante'}</td></tr>`
     ).join('');
 
     const btnVender = document.getElementById('fc_btn_vender');
@@ -1728,14 +1727,14 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
         if (res.match && res.match.imei_duplicate) {
             const dup = res.match.imei_duplicate;
             alertBox.className = 'alert alert-danger py-2 px-3 mt-2 mb-0 small border-0 rounded-3';
-            alertBox.innerHTML = `<strong>⚠️ Atención:</strong> El IMEI <code>${dup.imei1}</code> ya figura en el sistema (${dup.marca} ${dup.modelo}).`;
+            alertBox.innerHTML = `<strong><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>Atención:</strong> El IMEI <code>${dup.imei1}</code> ya figura en el sistema (${dup.marca} ${dup.modelo}).`;
             alertBox.classList.remove('d-none');
         } else if (res.match && res.match.existing_model) {
             const em = res.match.existing_model;
             alertBox.className = 'alert alert-warning py-2 px-3 mt-2 mb-0 small border-0 rounded-3 text-dark';
             alertBox.innerHTML = `
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                    <div><strong>💡 Este modelo ya existe en tu catálogo:</strong> ${em.marca} ${em.modelo} (${em.ram}/${em.almacenamiento}).</div>
+                    <div><strong><i class="fas fa-lightbulb me-1" aria-hidden="true"></i>Este modelo ya existe en tu catálogo:</strong> ${em.marca} ${em.modelo} (${em.ram}/${em.almacenamiento}).</div>
                     <button type="button" class="btn btn-sm btn-dark fw-bold rounded-3" id="btnJumpExistingStock">
                         <i class="fas fa-plus me-1"></i> Cargar este IMEI a su Stock
                     </button>

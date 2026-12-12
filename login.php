@@ -38,7 +38,7 @@ $cfg = getConfig();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#253238">
     <title>Iniciar Sesión — <?= e($cfg['nombre_tienda'] ?: 'CeluStock') ?></title>
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-modern.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,35 +46,41 @@ $cfg = getConfig();
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <script>
+        try {
+            const savedTheme = localStorage.getItem('celustock-theme');
+            document.documentElement.dataset.theme = savedTheme === 'dark' ? 'dark' : 'light';
+        } catch (error) {
+            document.documentElement.dataset.theme = 'light';
+        }
+    </script>
+    <link href="assets/css/app.css?v=<?= (int)(@filemtime(__DIR__ . '/assets/css/app.css') ?: 1) ?>" rel="stylesheet">
     <style>
-        body {
+        body.login-page {
             min-height: 100vh;
             margin: 0;
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-            background: radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.28), transparent 45%),
-                        radial-gradient(circle at 85% 80%, rgba(20, 184, 166, 0.22), transparent 45%),
-                        linear-gradient(145deg, #0F172A 0%, #1E1B4B 100%);
+            background: var(--login-bg);
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 20px;
-            color: #F8FAFC;
+            padding: 72px 20px 28px;
+            color: var(--text-main);
         }
         .login-box {
             width: 100%;
-            max-width: 420px;
-            background: rgba(23, 32, 51, 0.88);
-            backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 24px;
-            padding: 36px 32px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+            max-width: 440px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 34px 32px;
+            box-shadow: var(--shadow-md);
         }
         .brand-logo {
             width: 84px;
             height: 84px;
             border-radius: 22px;
-            box-shadow: 0 12px 28px rgba(6, 182, 212, 0.28);
+            box-shadow: 0 10px 24px rgba(48, 70, 76, 0.16);
         }
         .brand-word {
             font-size: 1.85rem;
@@ -82,35 +88,35 @@ $cfg = getConfig();
             letter-spacing: -0.5px;
         }
         .brand-word span {
-            background: linear-gradient(90deg, #A5B4FC, #5EEAD4);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: var(--primary);
         }
-        .form-control {
-            background: rgba(15, 23, 42, 0.78);
-            border: 1.5px solid rgba(255, 255, 255, 0.14);
-            color: #FFFFFF;
+        .login-page .form-control {
+            min-height: 48px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            color: var(--text-main);
             border-radius: 12px;
             padding: 12px 14px;
         }
-        .form-control:focus {
-            background: rgba(15, 23, 42, 0.96);
-            border-color: #A5B4FC;
-            color: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22);
+        .login-page .form-control:focus {
+            background: var(--bg-surface);
+            border-color: var(--primary);
+            color: var(--text-main);
+            box-shadow: 0 0 0 3px rgba(82, 107, 115, 0.14);
         }
-        .form-control::placeholder {
-            color: rgba(248, 250, 252, 0.4);
+        .login-page .form-control::placeholder {
+            color: var(--text-muted);
         }
         .btn-login {
-            background: linear-gradient(135deg, #4F46E5 0%, #14B8A6 100%);
+            min-height: 48px;
+            background: linear-gradient(135deg, #526B73, #5E746C);
             border: none;
             color: #FFFFFF;
-            font-weight: 800;
+            font-weight: 700;
             padding: 13px;
             border-radius: 13px;
             width: 100%;
-            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+            box-shadow: 0 7px 18px rgba(48, 70, 76, 0.18);
         }
         .btn-login:hover {
             opacity: 0.95;
@@ -118,25 +124,53 @@ $cfg = getConfig();
         }
         .demo-chip {
             cursor: pointer;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 11px;
-            padding: 8px 10px;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 10px;
             font-size: 0.76rem;
             transition: all 0.2s;
+            color: var(--text-main);
         }
         .demo-chip:hover {
-            background: rgba(165, 180, 252, 0.16);
-            border-color: #A5B4FC;
+            background: var(--bg-surface);
+            border-color: var(--primary);
+        }
+        .login-theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2;
+            min-height: 42px;
+            padding: 9px 13px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            color: var(--text-main);
+            background: var(--bg-surface);
+            box-shadow: var(--shadow-sm);
+            font-size: 0.84rem;
+            font-weight: 650;
+        }
+        .login-theme-toggle:hover {
+            border-color: var(--primary);
+            color: var(--primary-dark);
+        }
+        @media (max-width: 480px) {
+            body.login-page { padding: 68px 14px 20px; }
+            .login-box { padding: 28px 22px; border-radius: 18px; }
+            .login-theme-toggle { top: 14px; right: 14px; }
         }
     </style>
 </head>
-<body>
+<body class="login-page">
+    <button type="button" class="login-theme-toggle" data-theme-toggle aria-label="Cambiar a modo oscuro" title="Cambiar tema" onclick="toggleAppTheme()">
+        <i class="fas fa-moon me-1" aria-hidden="true"></i><span data-theme-label>Modo oscuro</span>
+    </button>
     <div class="login-box">
         <div class="text-center mb-4">
             <img src="assets/img/logo-modern.svg" alt="CeluStock" class="brand-logo mb-3">
             <div class="brand-word">Celu<span>Stock</span></div>
-            <p class="small mb-0" style="color:rgba(248,250,252,0.65);">
+            <p class="small text-muted mb-0">
                 Precios, Stock con IMEI y Ventas de Celulares
             </p>
         </div>
@@ -149,13 +183,13 @@ $cfg = getConfig();
 
         <form method="POST" autocomplete="on">
             <div class="mb-3">
-                <label class="form-label small fw-bold" style="color:rgba(248,250,252,0.8);">
+                <label class="form-label small fw-bold">
                     <i class="fas fa-user me-1 text-info"></i> Usuario
                 </label>
                 <input type="text" name="usuario" id="inpUser" class="form-control" placeholder="Ej. admin o vendedor" required autofocus value="<?= e($_POST['usuario'] ?? '') ?>">
             </div>
             <div class="mb-4">
-                <label class="form-label small fw-bold" style="color:rgba(248,250,252,0.8);">
+                <label class="form-label small fw-bold">
                     <i class="fas fa-lock me-1 text-info"></i> Contraseña
                 </label>
                 <input type="password" name="password" id="inpPass" class="form-control" placeholder="••••••••" required>
@@ -165,20 +199,20 @@ $cfg = getConfig();
             </button>
         </form>
 
-        <div class="mt-4 pt-3" style="border-top:1px solid rgba(255,255,255,0.1);">
-            <div class="small text-center mb-2" style="color:rgba(248,250,252,0.55);font-size:0.73rem;">
+        <div class="mt-4 pt-3 border-top">
+            <div class="small text-center text-muted mb-2" style="font-size:0.73rem;">
                 Acceso rápido de demostración:
             </div>
             <div class="row g-2">
                 <div class="col-6">
                     <div class="demo-chip text-center" onclick="fillDemo('admin','admin123')">
-                        <div class="fw-bold text-info">👑 Jefe</div>
+                        <div class="fw-bold text-primary"><i class="fas fa-user-shield me-1" aria-hidden="true"></i>Jefe</div>
                         <div class="opacity-75">admin / admin123</div>
                     </div>
                 </div>
                 <div class="col-6">
                     <div class="demo-chip text-center" onclick="fillDemo('vendedor','vendedor123')">
-                        <div class="fw-bold" style="color:#34D399;">🛒 Trabajador</div>
+                        <div class="fw-bold text-success"><i class="fas fa-user-tag me-1" aria-hidden="true"></i>Trabajador</div>
                         <div class="opacity-75">vendedor / vendedor123</div>
                     </div>
                 </div>
@@ -191,5 +225,6 @@ $cfg = getConfig();
             document.getElementById('inpPass').value = p;
         }
     </script>
+    <script src="assets/js/app.js?v=<?= (int)(@filemtime(__DIR__ . '/assets/js/app.js') ?: 1) ?>"></script>
 </body>
 </html>

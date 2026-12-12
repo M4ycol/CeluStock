@@ -5,8 +5,8 @@
   "start_url": "index.php",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F4F6FB",
-  "theme_color": "#111827",
+  "background_color": "#F3F5F5",
+  "theme_color": "#253238",
   "icons": [
     {
       "src": "assets/img/logo-modern.svg",
