@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" fill="none">
+      <defs>
+        <linearGradient id="scrG" x1="154" y1="36" x2="262" y2="232" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#0EA5E9"/>
+          <stop offset="50%" stop-color="#2563EB"/>
+          <stop offset="100%" stop-color="#10B981"/>
+        </linearGradient>
+        <filter id="sh" x="-10%" y="-10%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#0F172A" flood-opacity="0.18"/>
+        </filter>
+      </defs>
+      <rect width="320" height="260" rx="22" fill="#F8FAFC"/>
+      <!-- Vista Trasera (Color oficial) -->
+      <g filter="url(#sh)">
+        <rect x="58" y="38" width="108" height="194" rx="18" fill="#1E3A5F" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+        
+            <circle cx="82" cy="64" r="9.5" fill="#0F172A" stroke="#94A3B8" stroke-width="2"/>
+            <circle cx="82" cy="64" r="3.5" fill="#2563EB"/>
+            <circle cx="82" cy="88" r="9.5" fill="#0F172A" stroke="#94A3B8" stroke-width="2"/>
+            <circle cx="82" cy="88" r="3.5" fill="#2563EB"/>
+            <circle cx="82" cy="112" r="9.5" fill="#0F172A" stroke="#94A3B8" stroke-width="2"/>
+            <circle cx="101" cy="76" r="3.5" fill="#FEF08A"/>
+        <text x="112" y="198" text-anchor="middle" fill="rgba(255,255,255,0.82)" font-family="system-ui,sans-serif" font-size="9.5" font-weight="800" letter-spacing="1">MOTOROLA</text>
+      </g>
+      <!-- Vista Frontal (Pantalla) -->
+      <g filter="url(#sh)">
+        <rect x="154" y="30" width="108" height="198" rx="19" fill="#0F172A" stroke="#334155" stroke-width="2.5"/>
+        <rect x="159" y="36" width="98" height="186" rx="15" fill="url(#scrG)"/>
+        <circle cx="235" cy="95" r="34" fill="rgba(255,255,255,0.14)"/>
+        <circle cx="180" cy="170" r="42" fill="rgba(255,255,255,0.1)"/>
+        <circle cx="208" cy="48" r="3.8" fill="#090D16"/>
+        <text x="208" y="128" text-anchor="middle" fill="#FFFFFF" font-family="system-ui,sans-serif" font-size="11" font-weight="800">Moto G54</text>
+        <rect x="190" y="214" width="36" height="3" rx="1.5" fill="rgba(255,255,255,0.7)"/>
+      </g>
+    </svg>

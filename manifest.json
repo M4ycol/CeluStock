@@ -1,0 +1,28 @@
+{
+  "name": "CeluStock - Ventas e Inventario de Celulares",
+  "short_name": "CeluStock",
+  "description": "Control de precios, stock híbrido con IMEI, ventas, garantías y caja.",
+  "start_url": "index.php",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0B132B",
+  "theme_color": "#0F172A",
+  "icons": [
+    {
+      "src": "assets/img/logo-modern.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/img/logo-icon.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/img/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

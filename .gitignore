@@ -1,0 +1,15 @@
+# Archivos comprimidos locales
+*.zip
+*.rar
+*.7z
+
+# Configuración local / entorno
+.env
+config.local.php
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
