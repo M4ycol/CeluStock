@@ -473,11 +473,11 @@ body.modo-cliente .hide-on-client {
     left: 50%;
     transform: translateX(-50%);
     z-index: 1045;
-    background: #0B132B;
+    background: #111827;
     color: #FFFFFF;
     padding: 10px 18px;
     border-radius: 999px;
-    box-shadow: 0 12px 30px rgba(11, 19, 43, 0.35);
+    box-shadow: 0 12px 30px rgba(17, 24, 39, 0.35);
     display: none;
     align-items: center;
     gap: 12px;
@@ -868,17 +868,17 @@ if (empty($modelos)):
             <div class="modal-body">
 
                 <!-- Panel Inteligente: Escáner de Etiqueta de Caja + Autocompletado Rápido -->
-                <div id="smartAssistPanel" class="p-3 rounded-4 mb-3" style="background:linear-gradient(135deg,#0B132B 0%,#152C55 100%);color:#FFF;">
+                <div id="smartAssistPanel" class="label-assist-panel p-3 rounded-4 mb-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                         <div>
                             <div class="fw-bold">
                                 <i class="fas fa-wand-magic-sparkles text-info me-1"></i>Autocompletar desde Etiqueta o por Modelo
                             </div>
-                            <small style="color:rgba(255,255,255,0.72);">
-                                Escanea la etiqueta o escribe el modelo: recupera su foto, ficha técnica completa y colores oficiales.
+                            <small class="label-assist-hint">
+                                Fotografía la etiqueta completa, de cerca y sin reflejos. Se llenarán los datos legibles; revísalos antes de guardar.
                             </small>
                         </div>
-                        <div class="d-flex flex-wrap gap-2">
+                        <div class="label-scan-actions d-flex flex-wrap gap-2">
                             <input type="file" id="inpLabelPhoto" accept="image/*" capture="environment" class="d-none" onchange="onLabelFileChosen(this, 'modelo')">
                             <button type="button" class="btn btn-sm btn-info fw-bold text-dark rounded-3 px-3" onclick="document.getElementById('inpLabelPhoto').click()">
                                 <i class="fas fa-camera me-1"></i> Foto Etiqueta
@@ -890,7 +890,11 @@ if (empty($modelos)):
                     </div>
 
                     <div id="liveCamBox" class="d-none mt-2 p-2 rounded-3" style="background:rgba(0,0,0,0.4);">
-                        <video id="labelLiveVideo" playsinline muted style="width:100%;max-height:220px;border-radius:10px;object-fit:cover;background:#000;"></video>
+                        <div class="label-live-frame">
+                            <video id="labelLiveVideo" playsinline muted></video>
+                            <span class="label-live-guide" aria-hidden="true"></span>
+                        </div>
+                        <p class="label-camera-tip mb-1">Centra la etiqueta y evita reflejos antes de capturar.</p>
                         <div class="d-flex justify-content-center gap-2 mt-2">
                             <button type="button" class="btn btn-sm btn-success fw-bold px-3" onclick="capturarDesdeLiveCam()">
                                 <i class="fas fa-camera-retro me-1"></i> Capturar Ahora
@@ -1220,7 +1224,7 @@ if (empty($modelos)):
 </div>
 <?php endif; ?>
 
-<script src="assets/js/label-scanner.js"></script>
+<script src="assets/js/label-scanner.js?v=<?= (int)(@filemtime(__DIR__ . '/assets/js/label-scanner.js') ?: 1) ?>"></script>
 <script>
 const CATALOGO_MAP = <?= json_encode($catalogoJsPayload, JSON_UNESCAPED_UNICODE) ?>;
 const MONEDA_CAT = <?= json_encode(getConfig()['moneda'] ?? 'Bs.') ?>;
@@ -1646,7 +1650,12 @@ async function capturarDesdeLiveCam() {
 async function onLabelFileChosen(inputEl, targetMode) {
     const file = inputEl.files && inputEl.files[0];
     if (!file) return;
-    await ejecutarAnalisisEtiqueta(file, targetMode);
+    try {
+        await ejecutarAnalisisEtiqueta(file, targetMode);
+    } finally {
+        // Permite volver a seleccionar la misma foto si la primera lectura salió borrosa.
+        inputEl.value = '';
+    }
 }
 
 async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
@@ -1665,7 +1674,15 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
                 if (opt) opt.selected = true;
                 else document.getElementById('stk_nuevo_color_imei').value = ext.color;
             }
-            st.textContent = ext.imei1 ? ('✓ Detectado IMEI ' + ext.imei1 + (ext.color ? ' · ' + ext.color : '')) : '⚠️ Acerca más la foto al código IMEI.';
+            const details = [
+                ext.imei1 && ('IMEI 1 ' + ext.imei1),
+                ext.imei2 && ('IMEI 2 ' + ext.imei2),
+                ext.color,
+                [ext.marca, ext.modelo].filter(Boolean).join(' ')
+            ].filter(Boolean);
+            st.textContent = details.length
+                ? 'Detectado: ' + details.join(' · ') + '. Revisa el color y los IMEIs antes de guardar.'
+                : 'No se reconocieron datos. Toma otra foto de cerca, enfocada y sin reflejo; también puedes escribir los IMEIs.';
         } catch (err) {
             st.textContent = 'Error: ' + err.message;
         }
@@ -1697,13 +1714,16 @@ async function ejecutarAnalisisEtiqueta(fileOrBlob, targetMode) {
         if (ext.imei2) document.getElementById('mod_imei2_ini').value = ext.imei2;
         if (ext.color) document.getElementById('mod_imei_color_ini').value = ext.color;
 
-        // Recuperar automáticamente foto, ficha técnica y colores oficiales del modelo detectado
-        await cargarFichaAutomaticaPorModelo(true);
+        // Completar ficha solo cuando el lector encontró un modelo; no dar éxito si leyó texto vacío.
+        if (ext.marca || ext.modelo) {
+            await cargarFichaAutomaticaPorModelo(true);
+        }
 
         const resumen = [ext.marca, ext.modelo, ext.ram, ext.almacenamiento, ext.color].filter(Boolean).join(' · ');
-        txt.innerHTML = resumen
-            ? `✓ Detectado: <strong>${resumen}</strong> + Ficha técnica y colores cargados`
-            : '⚠️ Se leyó poco texto en la etiqueta.';
+        const imeisDetectados = [ext.imei1, ext.imei2].filter(Boolean).length;
+        txt.textContent = resumen || imeisDetectados
+            ? `Detectado: ${[resumen, imeisDetectados ? imeisDetectados + ' IMEI(s)' : ''].filter(Boolean).join(' · ')}. Revisa y corrige los campos antes de guardar.`
+            : 'No se reconocieron datos. Retoma la etiqueta de cerca, enfocada y sin reflejo; puedes completar los campos manualmente.';
 
         if (res.match && res.match.imei_duplicate) {
             const dup = res.match.imei_duplicate;

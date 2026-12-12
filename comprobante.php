@@ -81,7 +81,7 @@ renderHeader('Comprobante ' . $venta['codigo'], 'ventas');
 }
 .imei-box {
     background: #F8FAFC;
-    border: 1.5px dashed #0284C7;
+    border: 1.5px dashed #4F46E5;
     border-radius: 12px;
     padding: 12px 16px;
 }

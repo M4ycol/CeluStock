@@ -61,15 +61,21 @@ const SAMSUNG_SM_MAP = {
     'A166': 'Galaxy A16 5G',
     'A245': 'Galaxy A24',
     'A256': 'Galaxy A25 5G',
+    'A266': 'Galaxy A26 5G',
     'A346': 'Galaxy A34 5G',
     'A356': 'Galaxy A35 5G',
+    'A366': 'Galaxy A36 5G',
     'A546': 'Galaxy A54 5G',
     'A556': 'Galaxy A55 5G',
+    'A566': 'Galaxy A56 5G',
     'S911': 'Galaxy S23',
     'S918': 'Galaxy S23 Ultra',
     'S921': 'Galaxy S24',
     'S926': 'Galaxy S24+',
-    'S928': 'Galaxy S24 Ultra'
+    'S928': 'Galaxy S24 Ultra',
+    'S931': 'Galaxy S25',
+    'S936': 'Galaxy S25+',
+    'S938': 'Galaxy S25 Ultra'
 };
 
 let labelVideoStream = null;
@@ -86,7 +92,10 @@ function loadTesseractJs() {
         const s = document.createElement('script');
         s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
         s.onload = () => resolve(window.Tesseract);
-        s.onerror = () => reject(new Error('No se pudo cargar el motor OCR (verifica conexión a internet).'));
+        s.onerror = () => {
+            tesseractLoadedPromise = null;
+            reject(new Error('No se pudo cargar el lector de texto. Revisa tu conexión e inténtalo otra vez.'));
+        };
         document.head.appendChild(s);
     });
     return tesseractLoadedPromise;
@@ -123,39 +132,46 @@ function extractImeisFromAllSources(text, barcodeImeis = []) {
     const seen = new Set();
 
     const pushCandidate = (digits, boost = 0) => {
-        if (!/^\d{15}$/.test(digits)) return;
+        if (!/^\d{15}$/.test(digits) || !isValidLuhn15(digits)) return;
         if (seen.has(digits)) return;
         seen.add(digits);
-        let score = boost;
-        if (isValidLuhn15(digits)) score += 50;
+        let score = boost + 100;
         if (/^(35|86|01|99)/.test(digits)) score += 25;
         candidates.push({ imei: digits, score });
     };
 
+    const pushFromText = (value, boost = 0) => {
+        const compact = fixOcrDigits(String(value || '')).replace(/\D+/g, '');
+        if (compact.length < 15) return;
+        for (let start = 0; start <= compact.length - 15; start++) {
+            pushCandidate(compact.slice(start, start + 15), boost - start);
+        }
+    };
+
     // 1. Códigos de barras tienen máxima confiabilidad
-    barcodeImeis.forEach(b => pushCandidate(b, 100));
+    barcodeImeis.forEach(b => pushFromText(b, 140));
 
     const cleanLines = String(text || '').split(/\r?\n/);
-    for (const line of cleanLines) {
+    for (let i = 0; i < cleanLines.length; i++) {
+        const line = cleanLines[i];
         const hasImeiWord = /IMEI|MEID/i.test(line);
-        // Buscar bloques de 15 caracteres alfanuméricos cercanos en líneas con palabra IMEI
+
+        // En varias etiquetas el OCR separa “IMEI 1:” y los dígitos en la siguiente línea.
         if (hasImeiWord) {
-            const rawTokens = line.match(/[0-9OoIl|!SsBbZz]{14,17}/g) || [];
-            for (const tok of rawTokens) {
-                const fixed = fixOcrDigits(tok).replace(/\D+/g, '');
-                if (fixed.length === 15) pushCandidate(fixed, 40);
-                else if (fixed.length > 15) pushCandidate(fixed.slice(0, 15), 20);
+            let context = line;
+            for (let j = i + 1; j < Math.min(cleanLines.length, i + 3); j++) {
+                const nextLine = cleanLines[j].trim();
+                if (!nextLine || /IMEI|MEID/i.test(nextLine)) break;
+                context += ' ' + nextLine;
+                if (fixOcrDigits(context).replace(/\D+/g, '').length >= 15) break;
             }
-            // También si el OCR separó el IMEI con espacios (ej. 354829 11 123456 8)
-            const afterColon = line.split(/IMEI\s*[12]?\s*[:\-]?/i).slice(1);
-            for (const seg of afterColon) {
-                const compact = fixOcrDigits(seg.trim().slice(0, 22)).replace(/\D+/g, '');
-                if (compact.length >= 15) pushCandidate(compact.slice(0, 15), 35);
-            }
+            const afterLabel = context.replace(/(?:IMEI|MEID)\s*[12]?\s*(?:NO\.?|NUMBER)?\s*[:#\-]?/ig, ' ');
+            pushFromText(afterLabel, 90);
         }
-        // Secuencias directas de 15 dígitos en cualquier línea
-        const direct15 = line.match(/\b\d{15}\b/g) || [];
-        direct15.forEach(d => pushCandidate(d, 20));
+
+        // Leer números directos y errores OCR habituales (O/0, I/1, S/5), no solo 15 cifras exactas.
+        const rawTokens = line.match(/[0-9OoQDdIl|!SsBbZz]{14,18}/g) || [];
+        rawTokens.forEach(token => pushFromText(token, hasImeiWord ? 70 : 20));
     }
 
     candidates.sort((a, b) => b.score - a.score);
@@ -246,7 +262,7 @@ function parseBoxLabelText(rawText, barcodeImeis = []) {
     let modelo = '';
 
     // Código Samsung SM-XXXX
-    const smMatch = normalized.match(/\bSM-([A-Z]\d{3})[A-Z0-9\/]*\b/i);
+    const smMatch = normalized.match(/\bSM[-\s]?([A-Z]\d{3})[A-Z0-9/]*\b/i);
     if (smMatch) {
         marca = 'Samsung';
         const key = smMatch[1].toUpperCase();
@@ -310,7 +326,8 @@ function parseBoxLabelText(rawText, barcodeImeis = []) {
     let color = '';
     const colorPatterns = [
         'Midnight Black', 'Awesome Navy', 'Awesome Iceblue', 'Awesome Lilac', 'Awesome Lemon',
-        'Awesome Graphite', 'Natural Titanium', 'Black Titanium', 'White Titanium', 'Desert Titanium',
+        'Awesome Graphite', 'Awesome Black', 'Awesome Gray', 'Titanium Gray', 'Titanium Violet',
+        'Natural Titanium', 'Black Titanium', 'White Titanium', 'Desert Titanium',
         'Ocean Blue', 'Forest Green', 'Mint Green', 'Ice Blue', 'Sky Blue', 'Starlight', 'Midnight',
         'Graphite', 'Lavender', 'Negro', 'Azul', 'Blanco', 'Verde', 'Morado', 'Dorado', 'Plata',
         'Gris', 'Titanio', 'Celeste', 'Rosa', 'Black', 'Blue', 'White', 'Green', 'Gold', 'Silver', 'Purple', 'Pink'
@@ -327,17 +344,17 @@ function parseBoxLabelText(rawText, barcodeImeis = []) {
 }
 
 /**
- * Prepara la imagen en dos formatos: DataURL a color (max 1500px) y Canvas B/N de alto contraste para OCR.
+ * Prepara la imagen para visión y OCR. Amplía fotos pequeñas y limita fotos enormes
+ * para conservar texto legible sin agotar la memoria del teléfono.
  */
 function prepareCanvasesFromImage(img) {
-    const maxDim = 1500;
+    const maxDim = 1800;
     let w = img.naturalWidth || img.width;
     let h = img.naturalHeight || img.height;
-    if (w > maxDim || h > maxDim) {
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-    }
+    const longestSide = Math.max(w, h);
+    const ratio = Math.min(1.6, maxDim / longestSide);
+    w = Math.max(1, Math.round(w * ratio));
+    h = Math.max(1, Math.round(h * ratio));
 
     const colorCanvas = document.createElement('canvas');
     colorCanvas.width = w;
@@ -356,7 +373,7 @@ function prepareCanvasesFromImage(img) {
     for (let i = 0; i < d.length; i += 4) {
         const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
         // Estiramiento suave de contraste sin destruir grises finos
-        const contrasted = Math.max(0, Math.min(255, ((gray - 128) * 1.35) + 128));
+        const contrasted = Math.max(0, Math.min(255, ((gray - 128) * 1.5) + 128));
         d[i] = d[i + 1] = d[i + 2] = contrasted;
     }
     oCtx.putImageData(imgData, 0, 0);
@@ -374,19 +391,30 @@ function prepareCanvasesFromImage(img) {
 async function detectBarcodesInImage(colorCanvas, fileOrBlob) {
     const found = [];
     const addDigits = (raw) => {
-        const digits = String(raw || '').replace(/\D+/g, '');
-        if (digits.length >= 15 && digits.length <= 17) {
-            const im = digits.slice(0, 15);
-            if (!found.includes(im)) found.push(im);
+        const sequences = String(raw || '').match(/\d+/g) || [];
+        for (const sequence of sequences) {
+            if (sequence.length < 15 || sequence.length > 60) continue;
+            for (let start = 0; start <= sequence.length - 15; start++) {
+                const imei = sequence.slice(start, start + 15);
+                if (isValidLuhn15(imei) && !found.includes(imei)) found.push(imei);
+            }
         }
     };
 
     // 1. API nativa BarcodeDetector (Chrome / Edge / Android)
     if ('BarcodeDetector' in window) {
         try {
-            const detector = new window.BarcodeDetector({
-                formats: ['code_128', 'code_39', 'ean_13', 'itf', 'qr_code', 'data_matrix']
-            });
+            const wanted = ['code_128', 'code_39', 'ean_13', 'itf', 'qr_code', 'data_matrix'];
+            let detectorOptions;
+            if (typeof window.BarcodeDetector.getSupportedFormats === 'function') {
+                const supported = await window.BarcodeDetector.getSupportedFormats();
+                const formats = wanted.filter(format => supported.includes(format));
+                detectorOptions = formats.length ? { formats } : undefined;
+            }
+            // No pasar formatos no soportados: algunos navegadores rechazaban el detector completo.
+            const detector = detectorOptions
+                ? new window.BarcodeDetector(detectorOptions)
+                : new window.BarcodeDetector();
             const barcodes = await detector.detect(colorCanvas);
             for (const b of barcodes) {
                 addDigits(b.rawValue);
@@ -394,8 +422,8 @@ async function detectBarcodesInImage(colorCanvas, fileOrBlob) {
         } catch (e) {}
     }
 
-    // 2. Fallback con Html5Qrcode.scanFile
-    if (found.length === 0 && typeof Html5Qrcode !== 'undefined' && fileOrBlob) {
+    // 2. Fallback con Html5Qrcode, configurado para los formatos habituales de las cajas.
+    if (found.length < 2 && typeof Html5Qrcode !== 'undefined' && fileOrBlob) {
         try {
             let tempDiv = document.getElementById('csHiddenFileQr');
             if (!tempDiv) {
@@ -404,11 +432,16 @@ async function detectBarcodesInImage(colorCanvas, fileOrBlob) {
                 tempDiv.style.display = 'none';
                 document.body.appendChild(tempDiv);
             }
-            const qr = new Html5Qrcode('csHiddenFileQr');
+            const enumFormats = window.Html5QrcodeSupportedFormats || {};
+            const formatNames = ['QR_CODE', 'DATA_MATRIX', 'CODE_128', 'CODE_39', 'EAN_13', 'ITF'];
+            const formatsToSupport = formatNames.map(name => enumFormats[name]).filter(value => value !== undefined);
+            const qr = formatsToSupport.length
+                ? new Html5Qrcode('csHiddenFileQr', { formatsToSupport, verbose: false })
+                : new Html5Qrcode('csHiddenFileQr');
             const f = fileOrBlob instanceof File ? fileOrBlob : new File([fileOrBlob], 'label.jpg', { type: 'image/jpeg' });
             const decoded = await qr.scanFile(f, false);
             addDigits(decoded);
-            qr.clear();
+            await qr.clear();
         } catch (e) {}
     }
 
@@ -420,81 +453,108 @@ async function detectBarcodesInImage(colorCanvas, fileOrBlob) {
  */
 async function processSmartphoneBoxLabel(fileOrBlob, callbacks = {}) {
     const onStatus = callbacks.onStatus || (() => {});
+    if (!fileOrBlob || !(fileOrBlob instanceof Blob)) {
+        throw new Error('Selecciona o toma una foto de la etiqueta de la caja.');
+    }
     onStatus('Preparando imagen de la etiqueta...', 15);
 
     const imgUrl = URL.createObjectURL(fileOrBlob);
-    const img = await new Promise((resolve, reject) => {
-        const el = new Image();
-        el.onload = () => resolve(el);
-        el.onerror = () => reject(new Error('No se pudo leer la imagen seleccionada.'));
-        el.src = imgUrl;
-    });
-
-    const { colorCanvas, ocrCanvas, colorDataUrl } = prepareCanvasesFromImage(img);
-    if (callbacks.onPreview) callbacks.onPreview(colorDataUrl);
-
-    onStatus('Buscando códigos de barras de IMEI...', 30);
-    const barcodeImeis = await detectBarcodesInImage(colorCanvas, fileOrBlob);
-
-    // 1. Intentar Visión IA si está configurada en el servidor
-    onStatus('Consultando reconocimiento inteligente...', 45);
     try {
-        const aiRes = await fetch('api_label_ai.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'analyze', image_base64: colorDataUrl })
+        const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error('No se pudo abrir la foto. Toma otra e inténtalo de nuevo.'));
+            el.src = imgUrl;
         });
-        const aiJson = await aiRes.json();
-        if (aiJson && aiJson.ai_used && aiJson.extracted) {
-            const ext = aiJson.extracted;
-            if (!ext.imei1 && barcodeImeis[0]) ext.imei1 = barcodeImeis[0];
-            if (!ext.imei2 && barcodeImeis[1] && barcodeImeis[1] !== ext.imei1) ext.imei2 = barcodeImeis[1];
-            URL.revokeObjectURL(imgUrl);
-            onStatus('¡Etiqueta leída con Visión IA!', 100);
-            return {
-                source: 'gemini_vision',
-                extracted: ext,
-                match: aiJson.match || null,
-                rawText: ''
-            };
-        }
-    } catch (e) {}
 
-    // 2. Motor OCR local gratuito (Tesseract.js)
-    onStatus('Cargando lector OCR local...', 55);
-    const Tesseract = await loadTesseractJs();
-    const result = await Tesseract.recognize(ocrCanvas, 'eng', {
-        logger: m => {
-            if (m.status === 'recognizing text') {
-                const pct = 60 + Math.round((m.progress || 0) * 32);
-                onStatus('Leyendo características e IMEIs en la etiqueta... ' + Math.round((m.progress || 0) * 100) + '%', pct);
+        const { colorCanvas, ocrCanvas, colorDataUrl } = prepareCanvasesFromImage(img);
+        if (callbacks.onPreview) callbacks.onPreview(colorDataUrl);
+
+        onStatus('Buscando códigos de barras de IMEI...', 30);
+        const barcodeImeis = await detectBarcodesInImage(colorCanvas, fileOrBlob);
+
+        // 1. Intentar Visión IA si está configurada en el servidor.
+        onStatus('Probando reconocimiento de la etiqueta...', 42);
+        try {
+            const aiRes = await fetch('api_label_ai.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'analyze', image_base64: colorDataUrl })
+            });
+            if (aiRes.ok) {
+                const aiJson = await aiRes.json();
+                if (aiJson && aiJson.ai_used && aiJson.extracted && typeof aiJson.extracted === 'object') {
+                    const ext = aiJson.extracted;
+                    if (!ext.imei1 && barcodeImeis[0]) ext.imei1 = barcodeImeis[0];
+                    if (!ext.imei2 && barcodeImeis[1] && barcodeImeis[1] !== ext.imei1) ext.imei2 = barcodeImeis[1];
+                    const hasAiFields = ['marca', 'modelo', 'ram', 'almacenamiento', 'color', 'imei1', 'imei2']
+                        .some(key => String(ext[key] || '').trim() !== '');
+                    if (hasAiFields) {
+                        onStatus('Etiqueta leída. Revisa los datos antes de guardar.', 100);
+                        return {
+                            source: 'gemini_vision',
+                            extracted: ext,
+                            match: aiJson.match || null,
+                            rawText: ''
+                        };
+                    }
+                }
             }
+        } catch (e) {
+            // La visión remota es opcional; el lector local sigue funcionando sin ella.
         }
-    });
 
-    URL.revokeObjectURL(imgUrl);
-    const rawText = result?.data?.text || '';
-    const extracted = parseBoxLabelText(rawText, barcodeImeis);
+        // 2. Motor OCR local gratuito. No depende de una clave de IA del servidor.
+        onStatus('Cargando lector de texto local...', 55);
+        const Tesseract = await loadTesseractJs();
+        const recognizeOptions = {
+            logger: m => {
+                if (m.status === 'recognizing text') {
+                    const pct = 60 + Math.round((m.progress || 0) * 32);
+                    onStatus('Leyendo la etiqueta... ' + Math.round((m.progress || 0) * 100) + '%', pct);
+                }
+            }
+        };
+        let result = await Tesseract.recognize(ocrCanvas, 'eng', recognizeOptions);
 
-    onStatus('Verificando catálogo...', 95);
-    let match = null;
-    try {
-        const mRes = await fetch('api_label_ai.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'match_only', fields: extracted })
-        });
-        const mJson = await mRes.json();
-        if (mJson && mJson.ok) match = mJson.match;
-    } catch (e) {}
+        let rawText = result?.data?.text || '';
+        let extracted = parseBoxLabelText(rawText, barcodeImeis);
+        const hasOcrFields = fields => ['marca', 'modelo', 'ram', 'almacenamiento', 'color', 'imei1', 'imei2']
+            .some(key => String(fields[key] || '').trim() !== '');
 
-    onStatus('¡Lectura completada!', 100);
-    return {
-        source: 'local_ocr',
-        extracted,
-        match,
-        rawText
-    };
+        // El blanco y negro ayuda con etiquetas oscuras; si no detecta nada,
+        // reintentar sobre el original en color, que conserva mejor los grises tenues.
+        if (!hasOcrFields(extracted)) {
+            onStatus('Probando otra lectura para recuperar texto tenue...', 91);
+            result = await Tesseract.recognize(colorCanvas, 'eng', recognizeOptions);
+            rawText = result?.data?.text || '';
+            extracted = parseBoxLabelText(rawText, barcodeImeis);
+        }
+
+        onStatus('Verificando si el equipo ya existe...', 94);
+        let match = null;
+        try {
+            const mRes = await fetch('api_label_ai.php', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'match_only', fields: extracted })
+            });
+            if (mRes.ok) {
+                const mJson = await mRes.json();
+                if (mJson && mJson.ok) match = mJson.match;
+            }
+        } catch (e) {}
+
+        onStatus('Lectura lista. Revisa los datos detectados.', 100);
+        return {
+            source: 'local_ocr',
+            extracted,
+            match,
+            rawText
+        };
+    } finally {
+        URL.revokeObjectURL(imgUrl);
+    }
 }
 
 /**
@@ -502,6 +562,9 @@ async function processSmartphoneBoxLabel(fileOrBlob, callbacks = {}) {
  */
 async function startLabelLiveCamera(videoEl) {
     stopLabelLiveCamera();
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        throw new Error('Este navegador no permite usar la cámara. Prueba con “Foto Etiqueta”.');
+    }
     labelVideoStream = await navigator.mediaDevices.getUserMedia({
         video: {
             facingMode: { ideal: 'environment' },

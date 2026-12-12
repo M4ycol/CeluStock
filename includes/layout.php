@@ -12,8 +12,8 @@ function renderHeader(string $pageTitle, string $activeNav = 'inicio'): void {
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0B132B">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111827">
     <title><?= e($pageTitle) ?> — <?= e($cfg['nombre_tienda'] ?: 'CeluStock') ?></title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-modern.svg">
@@ -23,7 +23,7 @@ function renderHeader(string $pageTitle, string $activeNav = 'inicio'): void {
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link href="assets/css/app.css" rel="stylesheet">
+    <link href="assets/css/app.css?v=<?= (int)(@filemtime(__DIR__ . '/../assets/css/app.css') ?: 1) ?>" rel="stylesheet">
 </head>
 <body>
 
@@ -170,7 +170,7 @@ function renderFooter(string $activeNav = 'inicio'): void {
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="assets/js/app.js"></script>
+<script src="assets/js/app.js?v=<?= (int)(@filemtime(__DIR__ . '/../assets/js/app.js') ?: 1) ?>"></script>
 </body>
 </html>
 <?php

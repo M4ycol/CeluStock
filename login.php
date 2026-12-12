@@ -37,8 +37,8 @@ $cfg = getConfig();
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0B132B">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#111827">
     <title>Iniciar Sesión — <?= e($cfg['nombre_tienda'] ?: 'CeluStock') ?></title>
     <link rel="icon" type="image/svg+xml" href="assets/img/logo-modern.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,9 +51,9 @@ $cfg = getConfig();
             min-height: 100vh;
             margin: 0;
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-            background: radial-gradient(circle at 15% 20%, rgba(6, 182, 212, 0.22), transparent 45%),
-                        radial-gradient(circle at 85% 80%, rgba(16, 185, 129, 0.2), transparent 45%),
-                        linear-gradient(145deg, #070D1F 0%, #0F1D3A 100%);
+            background: radial-gradient(circle at 15% 20%, rgba(99, 102, 241, 0.28), transparent 45%),
+                        radial-gradient(circle at 85% 80%, rgba(20, 184, 166, 0.22), transparent 45%),
+                        linear-gradient(145deg, #0F172A 0%, #1E1B4B 100%);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -63,7 +63,7 @@ $cfg = getConfig();
         .login-box {
             width: 100%;
             max-width: 420px;
-            background: rgba(17, 30, 58, 0.85);
+            background: rgba(23, 32, 51, 0.88);
             backdrop-filter: blur(14px);
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 24px;
@@ -82,28 +82,28 @@ $cfg = getConfig();
             letter-spacing: -0.5px;
         }
         .brand-word span {
-            background: linear-gradient(90deg, #38BDF8, #34D399);
+            background: linear-gradient(90deg, #A5B4FC, #5EEAD4);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
         .form-control {
-            background: rgba(11, 19, 43, 0.75);
+            background: rgba(15, 23, 42, 0.78);
             border: 1.5px solid rgba(255, 255, 255, 0.14);
             color: #FFFFFF;
             border-radius: 12px;
             padding: 12px 14px;
         }
         .form-control:focus {
-            background: rgba(11, 19, 43, 0.95);
-            border-color: #38BDF8;
+            background: rgba(15, 23, 42, 0.96);
+            border-color: #A5B4FC;
             color: #FFFFFF;
-            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+            box-shadow: 0 0 0 3px rgba(129, 140, 248, 0.22);
         }
         .form-control::placeholder {
             color: rgba(248, 250, 252, 0.4);
         }
         .btn-login {
-            background: linear-gradient(135deg, #0284C7 0%, #10B981 100%);
+            background: linear-gradient(135deg, #4F46E5 0%, #14B8A6 100%);
             border: none;
             color: #FFFFFF;
             font-weight: 800;
@@ -126,8 +126,8 @@ $cfg = getConfig();
             transition: all 0.2s;
         }
         .demo-chip:hover {
-            background: rgba(56, 189, 248, 0.16);
-            border-color: #38BDF8;
+            background: rgba(165, 180, 252, 0.16);
+            border-color: #A5B4FC;
         }
     </style>
 </head>

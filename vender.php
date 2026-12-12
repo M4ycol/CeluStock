@@ -295,7 +295,7 @@ renderHeader('Registrar Venta', 'vender');
 <?php else: ?>
 
 <!-- Atajo rápido: Escanear IMEI de la caja para autoseleccionar -->
-<div class="cs-card mb-4" style="background:linear-gradient(135deg,#0B132B 0%,#13294B 100%);color:#FFF;">
+<div class="cs-card mb-4" style="background:linear-gradient(135deg,#172554 0%,#312E81 58%,#115E59 100%);color:#FFF;">
     <div class="row g-2 align-items-center">
         <div class="col-12 col-md-5">
             <div class="fw-bold"><i class="fas fa-barcode text-info me-2"></i>Lectura rápida de caja por IMEI</div>
@@ -504,7 +504,7 @@ renderHeader('Registrar Venta', 'vender');
                     <input type="text" name="notas" class="form-control" placeholder="Color entregado, obsequio, observación...">
                 </div>
 
-                <div class="p-3 rounded-4 mb-3" style="background:#0B132B;color:#FFF;">
+                <div class="p-3 rounded-4 mb-3" style="background:#111827;color:#FFF;">
                     <div class="d-flex justify-content-between small opacity-75 mb-1">
                         <span>Celular:</span>
                         <span id="resCelular"><?= e($moneda) ?> 0.00</span>
@@ -515,7 +515,7 @@ renderHeader('Registrar Venta', 'vender');
                     </div>
                     <div class="d-flex justify-content-between align-items-baseline pt-2 border-top border-secondary">
                         <span class="fw-bold">TOTAL A COBRAR:</span>
-                        <span class="fs-4 fw-bolder" style="color:#34D399;" id="resTotal"><?= e($moneda) ?> 0.00</span>
+                        <span class="fs-4 fw-bolder" style="color:#5EEAD4;" id="resTotal"><?= e($moneda) ?> 0.00</span>
                     </div>
                 </div>
 
